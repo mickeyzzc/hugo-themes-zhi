@@ -24,7 +24,7 @@ date: 2024-01-15
 
 ## 联系方式
 
-- 线上地址: [blog.mickeyzzc.tech](https://blog.mickeyzzc.tech)
+- 线上地址: [blog.mickeyzzc.top](https://blog.mickeyzzc.top)
 - GitHub: [mickeyzzc](https://github.com/mickeyzzc)
 
 ---
