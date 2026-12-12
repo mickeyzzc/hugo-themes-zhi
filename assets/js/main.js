@@ -226,95 +226,72 @@
     return null;
   }
 
-  function luminance(r, g, b) { return 0.299 * r + 0.587 * g + 0.114 * b; }
 
-  function fixMermaidDarkMode() {
-    var isDark = document.querySelector('[data-theme="dark"]');
-    if (!isDark) return;
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return { h: h, s: s, l: l };
+  }
 
-    // Convert RGB to HSL
-    function rgbToHsl(r, g, b) {
-      r /= 255; g /= 255; b /= 255;
-      var max = Math.max(r, g, b), min = Math.min(r, g, b);
-      var h, s, l = (max + min) / 2;
-      if (max === min) { h = s = 0; }
-      else {
-        var d = max - min;
-        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-        else if (max === g) h = ((b - r) / d + 2) / 6;
-        else h = ((r - g) / d + 4) / 6;
+  function hslToRgb(h, s, l) {
+    if (s === 0) { var v = Math.round(l * 255); return { r: v, g: v, b: v }; }
+    function hue2rgb(p, q, t) {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    return {
+      r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+      g: Math.round(hue2rgb(p, q, h) * 255),
+      b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+    };
+  }
+
+  // Dark mode only: clamp the lightness of light sketch strokes and fills so
+  // handDrawn nodes read as tinted glass instead of neon scribbles. Hue is
+  // preserved; thick hachure strokes are muted harder than thin outlines.
+  function muteMermaidDarkPalette() {
+    if (!document.querySelector('[data-theme="dark"]')) return;
+    function mute(c, maxL) {
+      var hsl = rgbToHsl(c.r, c.g, c.b);
+      if (hsl.l <= maxL) return null;
+      return hslToRgb(hsl.h, Math.min(hsl.s, 0.85), maxL);
+    }
+    document.querySelectorAll('.mermaid svg path, .mermaid svg rect, .mermaid svg polygon, .mermaid svg circle, .mermaid svg ellipse').forEach(function(el) {
+      var cs = window.getComputedStyle(el);
+      var stroke = parseColor(cs.stroke);
+      if (stroke) {
+        var sw = parseFloat(cs.strokeWidth) || 1;
+        var ms = mute(stroke, sw >= 3 ? 0.30 : 0.48);
+        if (ms) el.style.setProperty('stroke', 'rgb(' + ms.r + ',' + ms.g + ',' + ms.b + ')', 'important');
       }
-      return { h: h * 360, s: s, l: l };
-    }
-
-    // Convert HSL to RGB
-    function hslToRgb(h, s, l) {
-      h /= 360;
-      if (s === 0) { var v = Math.round(l * 255); return { r: v, g: v, b: v }; }
-      function hue2rgb(p, q, t) {
-        if (t < 0) t += 1; if (t > 1) t -= 1;
-        if (t < 1/6) return p + (q - p) * 6 * t;
-        if (t < 1/2) return q;
-        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-        return p;
+      var fill = parseColor(cs.fill);
+      if (fill) {
+        var mf = mute(fill, 0.30);
+        if (mf) el.style.setProperty('fill', 'rgb(' + mf.r + ',' + mf.g + ',' + mf.b + ')', 'important');
       }
-      var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-      var p = 2 * l - q;
-      return {
-        r: Math.round(hue2rgb(p, q, h + 1/3) * 255),
-        g: Math.round(hue2rgb(p, q, h) * 255),
-        b: Math.round(hue2rgb(p, q, h - 1/3) * 255)
-      };
-    }
-
-    // Darken a light color for dark mode: preserve hue, boost saturation, lower lightness
-    function darkenForDarkMode(r, g, b) {
-      var hsl = rgbToHsl(r, g, b);
-      // Keep the hue, boost saturation to at least 0.5, clamp lightness to 0.16-0.22
-      var newS = Math.max(hsl.s * 1.4, 0.5);
-      if (newS > 1) newS = 1;
-      var newL = Math.min(hsl.l, 0.20);
-      if (newL > 0.22) newL = 0.22;
-      if (newL < 0.12) newL = 0.12;
-      return hslToRgb(hsl.h, newS, newL);
-    }
-
-    // handDrawn look renames node groups to .rough-node (classic .node kept for safety)
-    document.querySelectorAll('.mermaid svg .node, .mermaid svg .rough-node').forEach(function(node) {
-      var shapes = node.querySelectorAll('rect, path, polygon');
-      shapes.forEach(function(shape) {
-        // Always use computedStyle — Mermaid v11 classDef sets fill via style="... !important"
-        // and inline CSS rules, both of which override setAttribute('fill', ...)
-        var computedFill = window.getComputedStyle(shape).fill;
-        var c = parseColor(computedFill);
-        if (!c || luminance(c.r, c.g, c.b) <= 128) return;
-
-        // Light fill detected — darken it with !important to override Mermaid's !important
-        var dark = darkenForDarkMode(c.r, c.g, c.b);
-        var darkFill = 'rgb(' + dark.r + ',' + dark.g + ',' + dark.b + ')';
-        shape.style.setProperty('fill', darkFill, 'important');
-
-        // Also darken the stroke if it's light
-        var computedStroke = window.getComputedStyle(shape).stroke;
-        var sc = parseColor(computedStroke);
-        if (sc && luminance(sc.r, sc.g, sc.b) > 128) {
-          var ds = darkenForDarkMode(sc.r, sc.g, sc.b);
-          shape.style.setProperty('stroke', 'rgb(' + ds.r + ',' + ds.g + ',' + ds.b + ')', 'important');
-        }
-      });
     });
   }
 
-  // Per-node label contrast: posts set saturated Material fills via
-  // classDef/style while labels keep the theme's near-black text — dark
-  // fills (e.g. #9C27B0 purple) become unreadable, with or without the
-  // handDrawn look. After every render pass, measure the WCAG contrast of
-  // each node's CURRENT label color against its computed fill and, only
-  // when clearly broken, flip to white or theme-dark — whichever contrasts
-  // more. 2.75 separates this site's palette: dark-text-on-purple/brown
-  // (<=2.7) gets fixed, author-chosen white-on-green/blue (>=2.8) is left
-  // untouched so existing diagram looks don't shift.
+  // Per-label contrast: posts set saturated Material fills via classDef/style
+  // while Mermaid's theme may give the label a different text color. Measure
+  // every label element against the node's effective backdrop and flip it to
+  // white or near-black only when WCAG contrast is below 4.5. Fills are never
+  // rewritten: darkening a light node in dark mode while leaving its label
+  // dark is what made diagrams unreadable.
   function fixMermaidNodeTextContrast() {
     function chan(v) {
       v /= 255;
@@ -326,44 +303,47 @@
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     }
 
-    var isDark = document.querySelector('[data-theme="dark"]');
-    var darkText = isDark ? { r: 0xcd, g: 0xd6, b: 0xf4 } : { r: 0x1a, g: 0x1a, b: 0x2e };
     var white = { r: 255, g: 255, b: 255 };
+    var ink = { r: 0x1a, g: 0x1a, b: 0x2e };
 
-    // .rough-node/.rough-cluster: Mermaid v11 renames the groups under look:handDrawn
-    document.querySelectorAll('.mermaid svg .node, .mermaid svg .rough-node, .mermaid svg .cluster, .mermaid svg .rough-cluster').forEach(function(node) {
-      // rough.js (handDrawn) emits stroke-only sketch paths and keeps a 0x0
-      // inherited-fill rect; find the first *visible* shape with a real fill.
-      var shapes = node.querySelectorAll('rect, path, polygon, circle, ellipse');
-      var fill = null;
-      for (var i = 0; i < shapes.length; i++) {
-        var s = shapes[i];
-        var bb = s.getBoundingClientRect();
-        if (bb.width < 2 || bb.height < 2) continue;
-        var c = parseColor(window.getComputedStyle(s).fill);
-        if (c) { fill = c; break; }
+    // What the label actually sits on. Prefer a visible filled shape; a
+    // handDrawn node is stroke-only, so its hachure stroke is the visible tint;
+    // fall back to the diagram container background.
+    function backdropFor(el) {
+      var scope = el.closest('g.node, g.rough-node, g.cluster, g.rough-cluster, g.edgeLabel');
+      if (scope) {
+        var shapes = scope.querySelectorAll('rect, path, polygon, circle, ellipse');
+        var strokeTint = null;
+        for (var i = 0; i < shapes.length; i++) {
+          var s = shapes[i];
+          var bb = s.getBoundingClientRect();
+          if (bb.width < 2 || bb.height < 2) continue;
+          var cs = window.getComputedStyle(s);
+          var fill = parseColor(cs.fill);
+          if (fill) return fill;
+          var stroke = parseColor(cs.stroke);
+          if (stroke && !strokeTint) strokeTint = stroke;
+        }
+        if (strokeTint) return strokeTint;
       }
-      // Transparent interior (handDrawn norm): the label sits on the themed
-      // page background and the theme label color already contrasts with it.
-      if (!fill) return;
+      var host = el.closest('.mermaid');
+      if (host) {
+        var bg = parseColor(window.getComputedStyle(host).backgroundColor);
+        if (bg) return bg;
+      }
+      return white;
+    }
 
-      var labels = node.querySelectorAll('span, p, text');
-      if (!labels.length) return;
-
-      // Current combo: HTML labels render via `color`, SVG <text> via `fill`.
-      var style0 = window.getComputedStyle(labels[0]);
-      var viaFill = labels[0].namespaceURI === 'http://www.w3.org/2000/svg';
-      var cur = parseColor(viaFill ? style0.fill : style0.color)
-        || parseColor(style0.color) || parseColor(style0.fill) || darkText;
-      if (contrast(fill, cur) >= 2.75) return;
-
-      var use = contrast(fill, white) >= contrast(fill, darkText)
-        ? '#ffffff'
-        : (isDark ? '#cdd6f4' : '#1a1a2e');
-      labels.forEach(function(el) {
-        el.style.setProperty('color', use, 'important');
-        el.style.setProperty('fill', use, 'important');
-      });
+    document.querySelectorAll('.mermaid svg span, .mermaid svg p, .mermaid svg text, .mermaid svg tspan').forEach(function(el) {
+      if (!el.textContent || !el.textContent.trim()) return;
+      var bg = backdropFor(el);
+      var cs = window.getComputedStyle(el);
+      var isSvgText = el.namespaceURI === 'http://www.w3.org/2000/svg';
+      var cur = parseColor(isSvgText ? cs.fill : cs.color) || parseColor(cs.color) || parseColor(cs.fill);
+      if (!cur || contrast(bg, cur) >= 4.5) return;
+      var use = contrast(bg, white) >= contrast(bg, ink) ? '#ffffff' : '#1a1a2e';
+      el.style.setProperty('color', use, 'important');
+      el.style.setProperty('fill', use, 'important');
     });
   }
 
@@ -408,7 +388,7 @@
     });
 
     await window.mermaid.run();
-    fixMermaidDarkMode();
+    muteMermaidDarkPalette();
     fixMermaidNodeTextContrast();
     enhanceMermaidContainers();
 
@@ -431,19 +411,22 @@
           themeVariables: dark ? darkThemeVars : lightThemeVars
         });
 
-        for (var i = 0; i < containers.length; i++) {
-          if (mermaidDefs[i]) {
-            var id = 'mermaid-svg-' + i + '-' + Date.now();
-            try {
-              var result = await window.mermaid.render(id, mermaidDefs[i]);
-              containers[i].innerHTML = result.svg;
-            } catch (e) {
-              console.error('Mermaid render failed:', e);
-              containers[i].textContent = mermaidDefs[i];
-            }
-          }
+        // Reset each container to its source and let mermaid.run measure it
+        // in place. mermaid.render() measures labels off-DOM, where the page's
+        // paragraph CSS is missing; the resulting foreignObject boxes are too
+        // small and clip wrapped labels after a theme switch.
+        containers.forEach(function(c, i) {
+          if (!mermaidDefs[i]) return;
+          c.textContent = mermaidDefs[i];
+          c.removeAttribute('data-processed');
+          delete c.dataset.mermaidEnhanced;
+        });
+        try {
+          await window.mermaid.run({ nodes: Array.from(containers) });
+        } catch (e) {
+          console.error('Mermaid re-render failed:', e);
         }
-        fixMermaidDarkMode();
+        muteMermaidDarkPalette();
         fixMermaidNodeTextContrast();
         enhanceMermaidContainers();
         containers.forEach(function(c) { c.classList.remove('re-rendering'); });
