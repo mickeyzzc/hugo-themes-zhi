@@ -60,7 +60,7 @@
   <div class="series-stepper series-stepper--grouped" id="series-stepper">
     {{ range $ci, $chapterName := $.Scratch.Get "order" }}
     {{ $pages := index ($.Scratch.Get "chapters") $chapterName }}
-    <details class="series-chapter" data-min-weight="{{ (index $pages 0).Params.weight | default 0 }}"{{ if eq $ci 0 }} open{{ end }}>
+    <details class="series-chapter" data-min-weight="{{ (index $pages 0).Weight | default 0 }}"{{ if eq $ci 0 }} open{{ end }}>
       <summary class="series-chapter__header">
         <span class="series-chapter__name">{{ $chapterName }}</span>
         <span class="series-chapter__count">{{ i18n "seriesPostCount" (dict "Count" (len $pages)) }}</span>
@@ -69,7 +69,7 @@
         {{ range $page := $pages }}
         {{ $i := $.Scratch.Get "globalIdx" }}
         {{ $.Scratch.Set "globalIdx" (add $i 1) }}
-        <div class="series-stepper__item" data-weight="{{ $page.Params.weight | default 0 }}">
+        <div class="series-stepper__item" data-weight="{{ $page.Weight | default 0 }}">
           <div class="series-stepper__marker">
             <span class="series-stepper__number">{{ add $i 1 }}</span>
           </div>
@@ -101,7 +101,7 @@
         {{ range $page := $ungrouped }}
         {{ $i := $.Scratch.Get "globalIdx" }}
         {{ $.Scratch.Set "globalIdx" (add $i 1) }}
-        <div class="series-stepper__item" data-weight="{{ $page.Params.weight | default 0 }}">
+        <div class="series-stepper__item" data-weight="{{ $page.Weight | default 0 }}">
           <div class="series-stepper__marker">
             <span class="series-stepper__number">{{ add $i 1 }}</span>
           </div>
@@ -127,7 +127,7 @@
   <div class="series-stepper" id="series-stepper">
     {{ $sorted := .Pages.ByWeight }}
     {{ range $i, $page := $sorted }}
-    <div class="series-stepper__item" data-weight="{{ $page.Params.weight | default 0 }}">
+    <div class="series-stepper__item" data-weight="{{ $page.Weight | default 0 }}">
       <div class="series-stepper__marker">
         <span class="series-stepper__number">{{ add $i 1 }}</span>
       </div>

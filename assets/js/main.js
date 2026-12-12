@@ -312,6 +312,17 @@
     function backdropFor(el) {
       var scope = el.closest('g.node, g.rough-node, g.cluster, g.rough-cluster, g.edgeLabel');
       if (scope) {
+        // Mermaid 12 handDrawn nodes paint their fill through a zero-size rect
+        // while the visible hachure comes from sibling paths. A bbox check
+        // skips that rect and falls back to the bright hachure stroke, which
+        // makes dark-mode labels look readable when they are not.
+        if (scope.classList.contains('rough-node')) {
+          var fillShape = scope.querySelector('rect');
+          if (fillShape) {
+            var roughFill = parseColor(window.getComputedStyle(fillShape).fill);
+            if (roughFill) return roughFill;
+          }
+        }
         var shapes = scope.querySelectorAll('rect, path, polygon, circle, ellipse');
         var strokeTint = null;
         for (var i = 0; i < shapes.length; i++) {
@@ -371,6 +382,7 @@
       startOnLoad: false,
       securityLevel: 'loose',
       theme: 'base',
+      layout: 'dagre',
       look: 'handDrawn',
       handDrawnSeed: 42,
       themeVariables: isDark ? darkThemeVars : lightThemeVars
@@ -406,6 +418,7 @@
           startOnLoad: false,
           securityLevel: 'loose',
           theme: 'base',
+          layout: 'dagre',
           look: 'handDrawn',
           handDrawnSeed: 42,
           themeVariables: dark ? darkThemeVars : lightThemeVars
@@ -448,7 +461,7 @@
 
     var script = document.createElement('script');
     script.id = 'MathJax-script';
-    script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+    script.src = 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js';
     script.async = true;
     document.head.appendChild(script);
   }

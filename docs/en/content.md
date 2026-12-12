@@ -15,11 +15,11 @@
 
 ## MathJax
 
-MathJax 3 for rendering LaTeX math expressions. Auto-loaded when `$...$` or `$$...$$` detected in page content.
+MathJax 4 for rendering LaTeX math expressions. Auto-loaded when `$...$` or `$$...$$` detected in page content.
 
 ### Overview
 
-This feature automatically loads MathJax 3 when it detects LaTeX math expressions in your content (either inline `$...$` or display `$$...$$`). It enables beautiful mathematical typesetting without any special configuration.
+This feature automatically loads MathJax 4 when it detects LaTeX math expressions in your content (either inline `$...$` or display `$$...$$`). It enables beautiful mathematical typesetting without any special configuration.
 
 ### Configuration
 
@@ -31,7 +31,40 @@ This feature automatically loads MathJax 3 when it detects LaTeX math expression
 ### Usage
 
 This feature requires no special markup in content. It automatically:
-- Loads MathJax 3 when inline `$...$` or display `$$...$$` math is detected
+- Loads MathJax 4 when inline `$...# Content
+
+> Content rendering features and shortcodes.
+
+## Table of Contents
+
+- [MathJax](#mathjax)
+- [Mermaid](#mermaid)
+- [Video](#video)
+- [Shortcodes](#shortcodes)
+- [Code Highlight](#code-highlight)
+- [Typography](#typography)
+
+---
+
+## MathJax
+
+MathJax 4 for rendering LaTeX math expressions. Auto-loaded when `$...$` or `$$...$$` detected in page content.
+
+### Overview
+
+This feature automatically loads MathJax 4 when it detects LaTeX math expressions in your content (either inline `$...$` or display `$$...$$`). It enables beautiful mathematical typesetting without any special configuration.
+
+### Configuration
+
+```toml
+[params.features]
+  mathJax = true  # Default: true
+```
+
+### Usage
+
+This feature requires no special markup in content. It automatically:
+ or display `$$...$$` math is detected
 - Supports both inline and display math modes
 - Works with Hugo's Markdown rendering
 

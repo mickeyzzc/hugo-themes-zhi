@@ -94,7 +94,7 @@ theme        = 'hugo-themes-zhi'
   [params.features]
     codeHighlight   = true          # Syntax highlighting via Hugo Chroma
     themeSwitch     = true          # Dark / light toggle button in header
-    mathJax         = true          # MathJax 3 — auto-loaded on $...$ detection
+    mathJax         = true          # MathJax 4 — auto-loaded on $...$ detection
     mermaid         = true          # Mermaid diagrams — auto-loaded on ```mermaid blocks
     lightbox        = true          # Click-to-zoom images
     search          = true          # Local search (XML index + search UI)
