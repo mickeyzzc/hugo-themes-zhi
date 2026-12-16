@@ -12,7 +12,7 @@
     primaryColor: '#EDE9F6',
     primaryBorderColor: '#D5CFF0',
     primaryTextColor: '#1A1A2E',
-    lineColor: '#B8B0CC',
+    lineColor: '#8E88A8',
     secondaryColor: '#F3F0F6',
     tertiaryColor: '#FAFAFA',
     textColor: '#1A1A2E',
@@ -33,7 +33,7 @@
     primaryColor: '#313244',
     primaryBorderColor: '#45475a',
     primaryTextColor: '#cdd6f4',
-    lineColor: '#6c7086',
+    lineColor: '#8A8FA8',
     secondaryColor: '#181825',
     tertiaryColor: '#11111b',
     textColor: '#cdd6f4',
@@ -260,32 +260,6 @@
     };
   }
 
-  // Dark mode only: clamp the lightness of light sketch strokes and fills so
-  // handDrawn nodes read as tinted glass instead of neon scribbles. Hue is
-  // preserved; thick hachure strokes are muted harder than thin outlines.
-  function muteMermaidDarkPalette() {
-    if (!document.querySelector('[data-theme="dark"]')) return;
-    function mute(c, maxL) {
-      var hsl = rgbToHsl(c.r, c.g, c.b);
-      if (hsl.l <= maxL) return null;
-      return hslToRgb(hsl.h, Math.min(hsl.s, 0.85), maxL);
-    }
-    document.querySelectorAll('.mermaid svg path, .mermaid svg rect, .mermaid svg polygon, .mermaid svg circle, .mermaid svg ellipse').forEach(function(el) {
-      var cs = window.getComputedStyle(el);
-      var stroke = parseColor(cs.stroke);
-      if (stroke) {
-        var sw = parseFloat(cs.strokeWidth) || 1;
-        var ms = mute(stroke, sw >= 3 ? 0.30 : 0.48);
-        if (ms) el.style.setProperty('stroke', 'rgb(' + ms.r + ',' + ms.g + ',' + ms.b + ')', 'important');
-      }
-      var fill = parseColor(cs.fill);
-      if (fill) {
-        var mf = mute(fill, 0.30);
-        if (mf) el.style.setProperty('fill', 'rgb(' + mf.r + ',' + mf.g + ',' + mf.b + ')', 'important');
-      }
-    });
-  }
-
   // Per-label contrast: posts set saturated Material fills via classDef/style
   // while Mermaid's theme may give the label a different text color. Measure
   // every label element against the node's effective backdrop and flip it to
@@ -317,10 +291,16 @@
         // skips that rect and falls back to the bright hachure stroke, which
         // makes dark-mode labels look readable when they are not.
         if (scope.classList.contains('rough-node')) {
-          var fillShape = scope.querySelector('rect');
-          if (fillShape) {
-            var roughFill = parseColor(window.getComputedStyle(fillShape).fill);
-            if (roughFill) return roughFill;
+          // handDrawn nodes paint their fill as hachure strokes; the
+          // zero-size <rect> carries the same colour and is the reliable
+          // way to read it. Without a classDef the rect can inherit the
+          // label colour, so ignore a fill identical to the text colour.
+          var roughRect = scope.querySelector('rect');
+          if (roughRect) {
+            var roughFill = parseColor(window.getComputedStyle(roughRect).fill);
+            var roughLabel = el.closest('.nodeLabel') || el;
+            var roughText = parseColor(window.getComputedStyle(roughLabel).color);
+            if (roughFill && (!roughText || contrast(roughFill, roughText) >= 1.2)) return roughFill;
           }
         }
         var shapes = scope.querySelectorAll('rect, path, polygon, circle, ellipse');
@@ -400,7 +380,6 @@
     });
 
     await window.mermaid.run();
-    muteMermaidDarkPalette();
     fixMermaidNodeTextContrast();
     enhanceMermaidContainers();
 
@@ -439,7 +418,6 @@
         } catch (e) {
           console.error('Mermaid re-render failed:', e);
         }
-        muteMermaidDarkPalette();
         fixMermaidNodeTextContrast();
         enhanceMermaidContainers();
         containers.forEach(function(c) { c.classList.remove('re-rendering'); });
